@@ -1,1 +1,39 @@
-cat: updates/2/.github/workflows/schema.yml: No such file or directory
+name: MySQL schema check
+on:
+  workflow_dispatch:
+  push:
+    paths: ['compose.yaml', 'database/**', '.github/workflows/schema.yml']
+  pull_request:
+    paths: ['compose.yaml', 'database/**', '.github/workflows/schema.yml']
+permissions:
+  contents: read
+jobs:
+  schema:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify schema and synthetic patient lifecycle
+        run: |
+          set -eu
+          export MEDIFLOW_PASSWORD="$(openssl rand -hex 20)"
+          export COMPOSE_PROJECT_NAME="mediflow_ci_${GITHUB_RUN_ID}"
+          trap 'docker compose down -v' EXIT
+          docker compose up -d --wait --wait-timeout 180 db
+          query() {
+            docker compose exec -T db sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql -umediflow -N -B mediflow_hms'
+          }
+          tables=$(query <<< "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()")
+          test "$tables" -ge 15
+          result=$(query <<'SQL'
+          START TRANSACTION;
+          INSERT INTO patients (patient_number,full_name,phone) VALUES ('CI-001','Synthetic Test','5550100');
+          SELECT status FROM patients WHERE patient_number='CI-001';
+          UPDATE patients SET status='INACTIVE' WHERE patient_number='CI-001';
+          SELECT status FROM patients WHERE patient_number='CI-001';
+          ROLLBACK;
+          SELECT COUNT(*) FROM patients WHERE patient_number='CI-001';
+          SQL
+          )
+          test "$result" = "$(printf 'ACTIVE\nINACTIVE\n0')"
+          echo "$tables tables verified. Insert, deactivation and rollback passed."

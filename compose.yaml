@@ -1,0 +1,20 @@
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: mediflow_hms
+      MYSQL_USER: mediflow
+      MYSQL_PASSWORD: ${MEDIFLOW_PASSWORD:?Set MEDIFLOW_PASSWORD for this local database}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - mediflow_local:/var/lib/mysql
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=$$MYSQL_PASSWORD mysql --protocol=tcp -h127.0.0.1 -umediflow mediflow_hms -e 'SELECT 1 FROM audit_logs LIMIT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+volumes:
+  mediflow_local:

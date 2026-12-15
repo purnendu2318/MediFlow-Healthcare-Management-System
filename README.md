@@ -1,5 +1,7 @@
 # MediFlow — Healthcare Management System
 
+![MediFlow · Java 21  /  JDBC  /  MySQL](docs/cover.svg)
+
 ![Java 21](https://img.shields.io/badge/Java-21-orange?logo=openjdk)
 ![Java Swing](https://img.shields.io/badge/UI-Java%20Swing-blue)
 ![MySQL](https://img.shields.io/badge/Database-MySQL%208-4479A1?logo=mysql)
@@ -7,6 +9,19 @@
 [![Build](https://github.com/purnendu2318/MediFlow-Healthcare-Management-System/actions/workflows/build.yml/badge.svg)](https://github.com/purnendu2318/MediFlow-Healthcare-Management-System/actions/workflows/build.yml)
 
 A Java desktop application prototype for hospital workflows, built with **Java 21, Swing, JDBC and MySQL**.
+
+## Registration flow
+
+```mermaid
+flowchart TD
+  A["Swing registration form"] --> B["PatientService.register"]
+  B -->|Invalid input| C["Validation error"]
+  B -->|Valid input| D["PatientRepository.add"]
+  D --> E["JDBC connection"]
+  E --> F[("MySQL patients")]
+```
+
+Run `mvn test` for offline input validation checks. These tests stop before database access. Use synthetic data for end-to-end checks.
 
 ## Project overview
 
